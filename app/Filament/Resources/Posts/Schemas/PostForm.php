@@ -73,7 +73,8 @@ class PostForm
                     ->maxLength(500),
                 SponsoredRichEditor::make('body')
                     ->required()
-                    ->columnSpanFull(),
+                    ->columnSpanFull()
+                    ->stickyToolbar(),
                 DateTimePicker::make('published_at')
                     ->native(false)
                     ->helperText('Leave blank to keep as a draft. Stored as-is in UTC; timezone conversion is handled on the frontend.'),
