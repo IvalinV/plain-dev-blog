@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Forms\Components\Actions\SponsoredLinkAction;
 use App\Filament\Resources\Posts\Pages\CreatePost;
 use App\Filament\Resources\Posts\Pages\EditPost;
 use App\Filament\Resources\Posts\Pages\ListPosts;
@@ -7,6 +8,7 @@ use App\Models\Author;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
+use Filament\Forms\Components\RichEditor;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
@@ -20,6 +22,86 @@ it('loads the posts list page', function () {
     Post::factory()->count(3)->create();
 
     Livewire::test(ListPosts::class)->assertOk();
+});
+
+it('builds sponsored link attributes', function () {
+    expect(SponsoredLinkAction::linkAttributes([
+        'url' => 'https://laravel.com/cloud/cloud-writer-program',
+        'rel' => 'sponsored',
+        'shouldOpenInNewTab' => true,
+    ]))->toBe([
+        'href' => 'https://laravel.com/cloud/cloud-writer-program',
+        'target' => '_blank',
+        'rel' => 'sponsored',
+    ]);
+});
+
+it('builds normal link attributes without a relationship', function () {
+    expect(SponsoredLinkAction::linkAttributes([
+        'url' => 'https://example.com',
+        'rel' => null,
+        'shouldOpenInNewTab' => false,
+    ]))->toBe([
+        'href' => 'https://example.com',
+        'target' => null,
+        'rel' => null,
+    ]);
+});
+
+it('rejects unsafe URLs when building link attributes', function () {
+    expect(fn () => SponsoredLinkAction::linkAttributes([
+        'url' => 'javascript:alert(1)',
+        'rel' => 'sponsored',
+    ]))->toThrow(InvalidArgumentException::class);
+});
+
+it('rejects unsupported link protocols in the link dialog', function () {
+    $post = Post::factory()->create();
+
+    Livewire::test(EditPost::class, ['record' => $post->getKey()])
+        ->callFormComponentAction(
+            'body',
+            'link',
+            ['url' => 'javascript:alert(1)'],
+            ['editorSelection' => ['head' => 1, 'anchor' => 1]],
+        )
+        ->assertHasFormErrors(['url']);
+});
+
+it('registers the custom link dialog on the post editor', function () {
+    $post = Post::factory()->create();
+
+    Livewire::test(EditPost::class, ['record' => $post->getKey()])
+        ->assertFormComponentActionExists('body', 'link');
+});
+
+it('applies sponsored attributes through the link action', function () {
+    $editor = Mockery::mock(RichEditor::class);
+    $editor
+        ->shouldReceive('runCommands')
+        ->once()
+        ->withArgs(function (array $commands, array $editorSelection): bool {
+            return $editorSelection === ['head' => 2, 'anchor' => 1]
+                && $commands[0]->toArray() === [
+                    'name' => 'setLink',
+                    'arguments' => [[
+                        'href' => 'https://laravel.com/cloud/cloud-writer-program',
+                        'target' => '_blank',
+                        'rel' => 'sponsored',
+                    ]],
+                ];
+        });
+
+    SponsoredLinkAction::make()
+        ->getActionFunction()(
+            ['editorSelection' => ['head' => 2, 'anchor' => 1]],
+            [
+                'url' => 'https://laravel.com/cloud/cloud-writer-program',
+                'rel' => 'sponsored',
+                'shouldOpenInNewTab' => true,
+            ],
+            $editor,
+        );
 });
 
 it('creates a post with an author and tags', function () {
