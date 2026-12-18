@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Posts\Schemas;
 
+use App\Filament\Forms\Components\SponsoredRichEditor;
 use App\Models\Post;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -71,7 +71,7 @@ class PostForm
                 Textarea::make('excerpt')
                     ->rows(3)
                     ->maxLength(500),
-                RichEditor::make('body')
+                SponsoredRichEditor::make('body')
                     ->required()
                     ->columnSpanFull(),
                 DateTimePicker::make('published_at')
